@@ -4,21 +4,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Faller Game – Version 0.9</title>
+<title>Faller Game 1.0</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#171d24;font-family:Arial}
 canvas{display:block}
 #info{position:fixed;top:12px;left:12px;color:white;background:#18232ddd;padding:12px 16px;border-radius:12px;z-index:5}
 #joystick{position:fixed;left:28px;bottom:28px;width:125px;height:125px;border-radius:50%;background:#ffffff35;border:3px solid #ffffff99;z-index:10;touch-action:none}
-#knob{position:absolute;width:52px;height:52px;left:33px;top:33px;border-radius:50%;background:#dce7f3;border:3px solid #52677e}
+#knob{position:absolute;width:52px;height:52px;left:33px;top:33px;border-radius:50%;background:#dce7f3;border:3px solid #52677e;pointer-events:none}
 #hint{position:fixed;bottom:18px;right:18px;color:white;background:#18232ddd;padding:10px 14px;border-radius:10px;z-index:5}
 </style>
 </head>
 <body>
-<div id="info"><b>FALLER GAME – 0.9</b><br>Das Klassenzimmer</div>
+<div id="info"><b>FALLER GAME – VERSION 1.0</b><br>Klassenzimmer</div>
 <div id="joystick"><div id="knob"></div></div>
-<div id="hint">Bewege Faller mit dem Joystick</div>
+<div id="hint">Joystick oder WASD benutzen</div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
@@ -26,70 +26,68 @@ canvas{display:block}
 <script type="module">
 import * as THREE from "three";
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9aa9b5);
-scene.fog = new THREE.Fog(0x9aa9b5, 25, 55);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9aa9b5);
+scene.fog=new THREE.Fog(0x9aa9b5,25,55);
 
-const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xdceaff,0x514638,2));
-const sun = new THREE.DirectionalLight(0xffedcf,2.2);
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);
 sun.position.set(-7,13,8);
-sun.castShadow = true;
+sun.castShadow=true;
 scene.add(sun);
 
-const materials = {
- floor:new THREE.MeshStandardMaterial({color:0x777d82,roughness:0.9}),
- wall:new THREE.MeshStandardMaterial({color:0xc4c5bd,roughness:0.9}),
- wood:new THREE.MeshStandardMaterial({color:0x79502f,roughness:0.8}),
- top:new THREE.MeshStandardMaterial({color:0x9a7049,roughness:0.8}),
- metal:new THREE.MeshStandardMaterial({color:0x343b43,metalness:0.5}),
- coat:new THREE.MeshStandardMaterial({color:0x171d25,roughness:0.8}),
- skin:new THREE.MeshStandardMaterial({color:0xe0b18d}),
- hair:new THREE.MeshStandardMaterial({color:0x92979a}),
- white:new THREE.MeshStandardMaterial({color:0xe9edf0}),
- black:new THREE.MeshStandardMaterial({color:0x171717}),
- screen:new THREE.MeshStandardMaterial({color:0x24465b,emissive:0x102b3c})
+const mat={
+floor:new THREE.MeshStandardMaterial({color:0x777d82}),
+wall:new THREE.MeshStandardMaterial({color:0xc4c5bd}),
+wood:new THREE.MeshStandardMaterial({color:0x79502f}),
+top:new THREE.MeshStandardMaterial({color:0x9a7049}),
+metal:new THREE.MeshStandardMaterial({color:0x343b43}),
+coat:new THREE.MeshStandardMaterial({color:0x171d25}),
+skin:new THREE.MeshStandardMaterial({color:0xe0b18d}),
+hair:new THREE.MeshStandardMaterial({color:0x92979a}),
+black:new THREE.MeshStandardMaterial({color:0x171717}),
+screen:new THREE.MeshStandardMaterial({color:0x24465b,emissive:0x102b3c})
 };
 
-function block(w,h,d,x,y,z,mat,collide=false){
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
- mesh.position.set(x,y,z);
- mesh.castShadow=true; mesh.receiveShadow=true;
- scene.add(mesh);
- if(collide) obstacles.push({x,z,hw:w/2,hd:d/2});
- return mesh;
-}
 const obstacles=[];
-
-// Boden – ausdrücklich ohne Kollision
-block(22,.3,18,0,-.2,0,materials.floor,false);
-
-// Klassenzimmerwände
-block(22,5,.35,0,2.5,-9,materials.wall,true);
-block(22,5,.35,0,2.5,9,materials.wall,true);
-block(.35,5,18,-11,2.5,0,materials.wall,true);
-block(.35,5,18,11,2.5,0,materials.wall,true);
-
-// Fenster an der Rückwand
-for(let x=-7;x<=7;x+=4){
- const win=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.5,.08),
- new THREE.MeshStandardMaterial({color:0x78a9c5,metalness:.2,roughness:.2}));
- win.position.set(x,3.3,-8.78); scene.add(win);
+function block(w,h,d,x,y,z,material,collision=false,parent=scene){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ if(collision)obstacles.push({x,z,hw:w/2,hd:d/2});
+ return m;
 }
 
-// Tische mit Beinen und stabilen Kollisionsflächen
+// Boden
+block(22,.3,18,0,-.2,0,mat.floor);
+
+// Wände
+block(22,5,.35,0,2.5,-9,mat.wall,true);
+block(22,5,.35,0,2.5,9,mat.wall,true);
+block(.35,5,18,-11,2.5,0,mat.wall,true);
+block(.35,5,18,11,2.5,0,mat.wall,true);
+
+// Fenster
+for(let x=-7;x<=7;x+=4){
+ const win=block(2.5,1.5,.08,x,3.3,-8.78,
+ new THREE.MeshStandardMaterial({color:0x78a9c5}));
+}
+
+// Tische
 function makeDesk(x,z){
- block(3,.22,1.7,x,1,z,materials.top,true);
+ block(3,.22,1.7,x,1,z,mat.top,true);
  for(const dx of [-1.25,1.25]){
   for(const dz of [-.65,.65]){
-   block(.13,1,.13,x+dx,.48,z+dz,materials.metal,false);
+   block(.13,1,.13,x+dx,.48,z+dz,mat.metal);
   }
  }
 }
@@ -99,72 +97,71 @@ makeDesk(5,-2.5);
 makeDesk(-5,2);
 makeDesk(5,2);
 
-// Computer auf dem linken Tisch
-block(.95,.12,.55,-5,1.2,-2.5,materials.metal,false);
-block(.75,.55,.09,-5,1.52,-2.65,materials.metal,false);
-block(.66,.4,.025,-5,1.53,-2.59,materials.screen,false);
-block(.25,.06,.2,-5,1.24,-2.15,materials.metal,false);
+// Computer auf dem Tisch
+block(.95,.12,.55,-5,1.2,-2.5,mat.metal);
+block(.75,.55,.09,-5,1.52,-2.65,mat.metal);
+block(.66,.4,.025,-5,1.53,-2.59,mat.screen);
+block(.25,.06,.2,-5,1.24,-2.15,mat.metal);
 
 // Lehrerpult
-block(2.5,1.1,1.1,0,0.55,-6,materials.wood,true);
+block(2.5,1.1,1.1,0,.55,-6,mat.wood,true);
 
-// Faller – Startposition weit weg von allen Tischen
-const faller = new THREE.Group();
+// Faller
+const faller=new THREE.Group();
 scene.add(faller);
 faller.position.set(0,0,6);
 
-function sphere(parent,r,x,y,z,mat,sx=1,sy=1,sz=1){
- const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat);
- m.position.set(x,y,z);m.scale.set(sx,sy,sz);
- m.castShadow=true;parent.add(m);return m;
+function sphere(parent,r,x,y,z,material,sx=1,sy=1,sz=1){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
 }
-function limb(parent,r1,r2,length,x,y,z,mat){
- const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,length,12),mat);
- m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
+function cylinder(parent,r1,r2,length,x,y,z,material){
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,length,12),material);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
 }
 
-// Körper und Kopf
-const body=block(.72,1.05,.42,0,0,0,materials.coat,false);
-body.position.set(0,1.35,0); faller.add(body);
-sphere(faller,.38,0,2.18,0,materials.skin,1,1.12,.95);
-sphere(faller,.4,0,2.43,-.02,materials.hair,1,.55,1);
-
-// Haare
-for(let i=-2;i<=2;i++){
- sphere(faller,.13,i*.13,2.63,-.04,materials.hair,1,.8,1);
-}
+// Körper
+block(.72,1.05,.42,0,1.35,0,mat.coat,false,faller);
+sphere(faller,.38,0,2.18,0,mat.skin,1,1.12,.95);
+sphere(faller,.4,0,2.43,-.02,mat.hair,1,.55,1);
+for(let i=-2;i<=2;i++)
+ sphere(faller,.13,i*.13,2.63,-.04,mat.hair,1,.8,1);
 
 // Brille
 for(const x of [-.17,.17]){
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,8,20),materials.black);
- ring.position.set(x,2.2,.34);faller.add(ring);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,8,20),mat.black);
+ ring.position.set(x,2.2,.34);
+ faller.add(ring);
 }
-block(.12,.035,.035,0,2.2,.36,materials.black,false);
+block(.12,.035,.035,0,2.2,.36,mat.black,false,faller);
 
-// Arme und Hände
-const arms=[];
+// Arme und Beine
+const arms=[],legs=[];
 for(const x of [-.48,.48]){
- const arm=limb(faller,.12,.1,.78,x,1.52,0,materials.coat);
- arms.push(arm);
- sphere(faller,.12,x,1.08,0,materials.skin);
+ arms.push(cylinder(faller,.12,.1,.78,x,1.52,0,mat.coat));
+ sphere(faller,.12,x,1.08,0,mat.skin);
 }
-// Beine
-const legs=[];
 for(const x of [-.2,.2]){
- const leg=limb(faller,.14,.12,.65,x,.48,0,materials.metal);
- legs.push(leg);
- block(.3,.16,.48,x,.12,.08,materials.black,false);
+ legs.push(cylinder(faller,.14,.12,.65,x,.48,0,mat.metal));
+ block(.3,.16,.48,x,.12,.08,mat.black,false,faller);
 }
 
-// Tisch- und Wandkollision: prüft die tatsächliche nächste Position
+// Kollision
 function blocked(x,z){
  const r=.43;
- if(x < -10.1+r || x > 10.1-r || z < -8.1+r || z > 8.1-r) return true;
+ if(x < -10.1+r || x > 10.1-r ||
+    z < -8.1+r || z > 8.1-r)return true;
  for(const o of obstacles){
-  const closestX=Math.max(o.x-o.hw,Math.min(x,o.x+o.hw));
-  const closestZ=Math.max(o.z-o.hd,Math.min(z,o.z+o.hd));
-  const dx=x-closestX, dz=z-closestZ;
-  if(dx*dx+dz*dz < r*r) return true;
+  const cx=Math.max(o.x-o.hw,Math.min(x,o.x+o.hw));
+  const cz=Math.max(o.z-o.hd,Math.min(z,o.z+o.hd));
+  if((x-cx)**2+(z-cz)**2<r*r)return true;
  }
  return false;
 }
@@ -173,69 +170,83 @@ function blocked(x,z){
 const joystick=document.getElementById("joystick");
 const knob=document.getElementById("knob");
 let joyX=0,joyY=0,active=false;
-function setJoy(e){
+
+function updateJoy(e){
  const rect=joystick.getBoundingClientRect();
  let dx=e.clientX-(rect.left+rect.width/2);
  let dy=e.clientY-(rect.top+rect.height/2);
- const max=43, len=Math.hypot(dx,dy);
+ const max=43,len=Math.hypot(dx,dy);
  if(len>max){dx=dx/len*max;dy=dy/len*max;}
- joyX=dx/max;joyY=dy/max;
+ joyX=dx/max;
+ joyY=dy/max;
  knob.style.transform=`translate(${dx}px,${dy}px)`;
 }
 joystick.addEventListener("pointerdown",e=>{
- active=true;joystick.setPointerCapture(e.pointerId);setJoy(e);
+ active=true;
+ joystick.setPointerCapture(e.pointerId);
+ updateJoy(e);
 });
-joystick.addEventListener("pointermove",e=>{if(active)setJoy(e);});
+joystick.addEventListener("pointermove",e=>{
+ if(active)updateJoy(e);
+});
 function stopJoy(){
- active=false;joyX=0;joyY=0;knob.style.transform="translate(0px,0px)";
+ active=false;joyX=0;joyY=0;
+ knob.style.transform="translate(0px,0px)";
 }
 joystick.addEventListener("pointerup",stopJoy);
 joystick.addEventListener("pointercancel",stopJoy);
 
-// Kamera und Bewegung
-const clock=new THREE.Clock();
-const forward=new THREE.Vector3();
-const right=new THREE.Vector3();
-const move=new THREE.Vector3();
+// Tastatur als zusätzliche Steuerung
+const keys={};
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
 
+// Bewegung
+const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
- const speed=4.2;
+ const speed=4.5;
 
+ let x=joyX;
+ let z=joyY;
+
+ if(keys["a"]||keys["arrowleft"])x=-1;
+ if(keys["d"]||keys["arrowright"])x=1;
+ if(keys["w"]||keys["arrowup"])z=-1;
+ if(keys["s"]||keys["arrowdown"])z=1;
+
+ const length=Math.hypot(x,z);
+ if(length>1){x/=length;z/=length;}
+
+ // Direkte Weltachsen-Steuerung:
+ // Joystick nach oben = z wird kleiner
+ const nx=faller.position.x+x*speed*dt;
+ const nz=faller.position.z+z*speed*dt;
+
+ if(!blocked(nx,faller.position.z))faller.position.x=nx;
+ if(!blocked(faller.position.x,nz))faller.position.z=nz;
+
+ if(Math.abs(x)+Math.abs(z)>.05){
+  faller.rotation.y=Math.atan2(x,z);
+  const t=performance.now()*.012;
+  legs[0].rotation.x=Math.sin(t)*.55;
+  legs[1].rotation.x=-Math.sin(t)*.55;
+  arms[0].rotation.x=-Math.sin(t)*.3;
+  arms[1].rotation.x=Math.sin(t)*.3;
+ }else{
+  legs.forEach(l=>l.rotation.x=0);
+  arms.forEach(a=>a.rotation.x=0);
+ }
+
+ // Kamera folgt Faller
  camera.position.set(
   faller.position.x,
   faller.position.y+5.4,
   faller.position.z+8.5
  );
  camera.lookAt(faller.position.x,1.2,faller.position.z-1.5);
-
- camera.getWorldDirection(forward);
- forward.y=0;forward.normalize();
- right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
-
- move.set(0,0,0);
- move.addScaledVector(right,joyX);
- move.addScaledVector(forward,-joyY);
- if(move.lengthSq()>1)move.normalize();
-
- const nx=faller.position.x+move.x*speed*dt;
- const nz=faller.position.z+move.z*speed*dt;
-
- // X und Z getrennt prüfen: Faller bleibt nicht an Ecken hängen
- if(!blocked(nx,faller.position.z))faller.position.x=nx;
- if(!blocked(faller.position.x,nz))faller.position.z=nz;
-
- if(move.lengthSq()>.01){
-  faller.rotation.y=Math.atan2(move.x,move.z);
-  legs[0].rotation.x=Math.sin(performance.now()*.012)*.55;
-  legs[1].rotation.x=-Math.sin(performance.now()*.012)*.55;
-  arms[0].rotation.x=-Math.sin(performance.now()*.012)*.3;
-  arms[1].rotation.x=Math.sin(performance.now()*.012)*.3;
- }else{
-  legs.forEach(l=>l.rotation.x=0);
-  arms.forEach(a=>a.rotation.x=0);
- }
 
  renderer.render(scene,camera);
 }
