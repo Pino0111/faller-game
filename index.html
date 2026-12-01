@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Faller Game 1.0</title>
+<title>Faller Game 1.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#171d24;font-family:Arial}
@@ -12,13 +12,34 @@ canvas{display:block}
 #info{position:fixed;top:12px;left:12px;color:white;background:#18232ddd;padding:12px 16px;border-radius:12px;z-index:5}
 #joystick{position:fixed;left:28px;bottom:28px;width:125px;height:125px;border-radius:50%;background:#ffffff35;border:3px solid #ffffff99;z-index:10;touch-action:none}
 #knob{position:absolute;width:52px;height:52px;left:33px;top:33px;border-radius:50%;background:#dce7f3;border:3px solid #52677e;pointer-events:none}
-#hint{position:fixed;bottom:18px;right:18px;color:white;background:#18232ddd;padding:10px 14px;border-radius:10px;z-index:5}
+#actionButton{position:fixed;right:25px;bottom:42px;width:112px;height:78px;border-radius:18px;border:3px solid white;background:#b77a32;color:white;font-size:17px;font-weight:bold;z-index:15;touch-action:manipulation}
+#hint{position:fixed;right:20px;bottom:130px;color:white;background:#18232ddd;padding:9px 12px;border-radius:10px;z-index:5}
+#message{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#17232e;color:white;padding:14px 18px;border-radius:12px;z-index:25;display:none;text-align:center;max-width:85%}
+#taskPanel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,90vw);background:#202d39;color:white;padding:20px;border:2px solid #c18b48;border-radius:16px;z-index:30;text-align:center}
+#taskPanel button{padding:10px;margin:4px;border:0;border-radius:8px;background:#b77a32;color:white;font-weight:bold}
+#taskPanel .close{background:#586574}
+#progress{color:#eac58c}
 </style>
 </head>
 <body>
-<div id="info"><b>FALLER GAME – VERSION 1.0</b><br>Klassenzimmer</div>
+<div id="info"><b>FALLER GAME – 1.1</b><br>Klassenzimmer</div>
 <div id="joystick"><div id="knob"></div></div>
-<div id="hint">Joystick oder WASD benutzen</div>
+<div id="hint">Joystick zum Laufen</div>
+<button id="actionButton">AKTION</button>
+<div id="message"></div>
+
+<div id="taskPanel">
+ <h2>FALLERS COMPUTER</h2>
+ <p id="fileName">Datei: Mathe.docx</p>
+ <p>Wähle den richtigen Ordner:</p>
+ <div>
+  <button onclick="chooseFolder('Mathe')">Mathe</button>
+  <button onclick="chooseFolder('Deutsch')">Deutsch</button>
+  <button onclick="chooseFolder('Informatik')">Informatik</button>
+ </div>
+ <p id="progress">0 von 3 Dateien sortiert</p>
+ <button class="close" onclick="closeTasks()">Schließen</button>
+</div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
@@ -44,16 +65,16 @@ sun.castShadow=true;
 scene.add(sun);
 
 const mat={
-floor:new THREE.MeshStandardMaterial({color:0x777d82}),
-wall:new THREE.MeshStandardMaterial({color:0xc4c5bd}),
-wood:new THREE.MeshStandardMaterial({color:0x79502f}),
-top:new THREE.MeshStandardMaterial({color:0x9a7049}),
-metal:new THREE.MeshStandardMaterial({color:0x343b43}),
-coat:new THREE.MeshStandardMaterial({color:0x171d25}),
-skin:new THREE.MeshStandardMaterial({color:0xe0b18d}),
-hair:new THREE.MeshStandardMaterial({color:0x92979a}),
-black:new THREE.MeshStandardMaterial({color:0x171717}),
-screen:new THREE.MeshStandardMaterial({color:0x24465b,emissive:0x102b3c})
+ floor:new THREE.MeshStandardMaterial({color:0x777d82}),
+ wall:new THREE.MeshStandardMaterial({color:0xc4c5bd}),
+ wood:new THREE.MeshStandardMaterial({color:0x79502f}),
+ top:new THREE.MeshStandardMaterial({color:0x9a7049}),
+ metal:new THREE.MeshStandardMaterial({color:0x343b43}),
+ coat:new THREE.MeshStandardMaterial({color:0x171d25}),
+ skin:new THREE.MeshStandardMaterial({color:0xe0b18d}),
+ hair:new THREE.MeshStandardMaterial({color:0x92979a}),
+ black:new THREE.MeshStandardMaterial({color:0x171717}),
+ screen:new THREE.MeshStandardMaterial({color:0x24465b,emissive:0x102b3c})
 };
 
 const obstacles=[];
@@ -67,10 +88,8 @@ function block(w,h,d,x,y,z,material,collision=false,parent=scene){
  return m;
 }
 
-// Boden
+// Boden und Wände
 block(22,.3,18,0,-.2,0,mat.floor);
-
-// Wände
 block(22,5,.35,0,2.5,-9,mat.wall,true);
 block(22,5,.35,0,2.5,9,mat.wall,true);
 block(.35,5,18,-11,2.5,0,mat.wall,true);
@@ -78,7 +97,7 @@ block(.35,5,18,11,2.5,0,mat.wall,true);
 
 // Fenster
 for(let x=-7;x<=7;x+=4){
- const win=block(2.5,1.5,.08,x,3.3,-8.78,
+ block(2.5,1.5,.08,x,3.3,-8.78,
  new THREE.MeshStandardMaterial({color:0x78a9c5}));
 }
 
@@ -97,7 +116,7 @@ makeDesk(5,-2.5);
 makeDesk(-5,2);
 makeDesk(5,2);
 
-// Computer auf dem Tisch
+// Computer auf dem linken Tisch
 block(.95,.12,.55,-5,1.2,-2.5,mat.metal);
 block(.75,.55,.09,-5,1.52,-2.65,mat.metal);
 block(.66,.4,.025,-5,1.53,-2.59,mat.screen);
@@ -127,7 +146,7 @@ function cylinder(parent,r1,r2,length,x,y,z,material){
  return m;
 }
 
-// Körper
+// Körper, Kopf und Haare
 block(.72,1.05,.42,0,1.35,0,mat.coat,false,faller);
 sphere(faller,.38,0,2.18,0,mat.skin,1,1.12,.95);
 sphere(faller,.4,0,2.43,-.02,mat.hair,1,.55,1);
@@ -196,21 +215,80 @@ function stopJoy(){
 joystick.addEventListener("pointerup",stopJoy);
 joystick.addEventListener("pointercancel",stopJoy);
 
-// Tastatur als zusätzliche Steuerung
+// Tastatursteuerung
 const keys={};
 addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
 
-// Bewegung
+// Aufgaben am Computer
+const files=[
+ {name:"Mathe.docx",folder:"Mathe"},
+ {name:"Deutsch.docx",folder:"Deutsch"},
+ {name:"Informatik.docx",folder:"Informatik"}
+];
+let currentFile=0;
+let sorted=0;
+const panel=document.getElementById("taskPanel");
+const fileName=document.getElementById("fileName");
+const progress=document.getElementById("progress");
+const message=document.getElementById("message");
+
+function showMessage(text){
+ message.textContent=text;
+ message.style.display="block";
+ clearTimeout(showMessage.timer);
+ showMessage.timer=setTimeout(()=>message.style.display="none",2600);
+}
+
+function openTasks(){
+ panel.style.display="block";
+ updateTask();
+}
+function updateTask(){
+ if(currentFile<files.length){
+  fileName.textContent="Datei: "+files[currentFile].name;
+ }else{
+  fileName.textContent="Alle Dateien sortiert!";
+ }
+ progress.textContent=sorted+" von 3 Dateien sortiert";
+}
+window.closeTasks=()=>{
+ panel.style.display="none";
+};
+window.chooseFolder=(folder)=>{
+ if(currentFile>=files.length)return;
+ if(folder===files[currentFile].folder){
+  sorted++;
+  currentFile++;
+  updateTask();
+  if(currentFile===files.length){
+   showMessage("Super! Alle Dateien sind richtig sortiert. Ein Geheimnis wurde freigeschaltet!");
+  }else{
+   showMessage("Richtig! Die Datei wurde abgelegt.");
+  }
+ }else{
+  showMessage("Das ist leider der falsche Ordner. Versuch es noch einmal!");
+ }
+};
+
+// Aktionsknopf
+document.getElementById("actionButton").addEventListener("click",()=>{
+ const distance=Math.hypot(faller.position.x+5,faller.position.z+2.5);
+ if(distance<3.6){
+  openTasks();
+ }else{
+  showMessage("Gehe zum Computer am linken Tisch, um eine Aktion auszuführen.");
+ }
+});
+
+// Bewegung und Kamera
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
  const speed=4.5;
-
- let x=joyX;
- let z=joyY;
+ let x=joyX,z=joyY;
 
  if(keys["a"]||keys["arrowleft"])x=-1;
  if(keys["d"]||keys["arrowright"])x=1;
@@ -220,34 +298,32 @@ function animate(){
  const length=Math.hypot(x,z);
  if(length>1){x/=length;z/=length;}
 
- // Direkte Weltachsen-Steuerung:
- // Joystick nach oben = z wird kleiner
- const nx=faller.position.x+x*speed*dt;
- const nz=faller.position.z+z*speed*dt;
+ if(panel.style.display!=="block"){
+  const nx=faller.position.x+x*speed*dt;
+  const nz=faller.position.z+z*speed*dt;
 
- if(!blocked(nx,faller.position.z))faller.position.x=nx;
- if(!blocked(faller.position.x,nz))faller.position.z=nz;
+  if(!blocked(nx,faller.position.z))faller.position.x=nx;
+  if(!blocked(faller.position.x,nz))faller.position.z=nz;
 
- if(Math.abs(x)+Math.abs(z)>.05){
-  faller.rotation.y=Math.atan2(x,z);
-  const t=performance.now()*.012;
-  legs[0].rotation.x=Math.sin(t)*.55;
-  legs[1].rotation.x=-Math.sin(t)*.55;
-  arms[0].rotation.x=-Math.sin(t)*.3;
-  arms[1].rotation.x=Math.sin(t)*.3;
- }else{
-  legs.forEach(l=>l.rotation.x=0);
-  arms.forEach(a=>a.rotation.x=0);
+  if(Math.abs(x)+Math.abs(z)>.05){
+   faller.rotation.y=Math.atan2(x,z);
+   const t=performance.now()*.012;
+   legs[0].rotation.x=Math.sin(t)*.55;
+   legs[1].rotation.x=-Math.sin(t)*.55;
+   arms[0].rotation.x=-Math.sin(t)*.3;
+   arms[1].rotation.x=Math.sin(t)*.3;
+  }else{
+   legs.forEach(l=>l.rotation.x=0);
+   arms.forEach(a=>a.rotation.x=0);
+  }
  }
 
- // Kamera folgt Faller
  camera.position.set(
   faller.position.x,
   faller.position.y+5.4,
   faller.position.z+8.5
  );
  camera.lookAt(faller.position.x,1.2,faller.position.z-1.5);
-
  renderer.render(scene,camera);
 }
 animate();
