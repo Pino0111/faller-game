@@ -3,530 +3,333 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Faller Game 0.5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Faller Game – Version 0.6</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#182536;color:white;font-family:Arial}
-canvas{display:block}
-#start{position:fixed;inset:0;z-index:10;background:linear-gradient(135deg,#10243c,#28617b);display:flex;align-items:center;justify-content:center;text-align:center}
-#start button{padding:15px 30px;border:0;border-radius:12px;background:#1685dacc;color:white;font-size:19px}
-#hud{position:fixed;inset:0;pointer-events:none}
-#brand{position:absolute;top:14px;left:15px;font-size:20px;font-weight:bold;text-shadow:0 2px 6px black}
-#mission{position:absolute;top:50px;left:14px;padding:11px;background:#102238dd;border-radius:10px;font-size:14px;max-width:250px}
-#joystick{position:absolute;bottom:22px;left:22px;width:126px;height:126px;border:2px solid #ffffff80;border-radius:50%;background:#ffffff24;pointer-events:auto;touch-action:none}
-#stick{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:#e8f4ffdf}
-#action{position:absolute;right:24px;bottom:42px;width:82px;height:82px;border-radius:50%;border:2px solid white;background:#1685dadd;color:white;font-weight:bold;pointer-events:auto}
-#hint{display:none;position:absolute;bottom:22%;left:50%;transform:translateX(-50%);background:#102238ed;padding:12px;border-radius:10px}
-#explorer{display:none;position:fixed;inset:5%;z-index:5;overflow:auto;background:#edf1f7;color:#172033;border-radius:14px}
-#bar{display:flex;justify-content:space-between;padding:14px;background:#172c48;color:white}
-#close{background:#e04c54;color:white;border:0;border-radius:7px;padding:9px}
-#inside{padding:15px}
-#files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.file,.folder{padding:13px 5px;text-align:center;border:1px solid #ccd5e0;border-radius:9px;background:white;color:#172033}
-.file span,.folder span{display:block;font-size:27px}
-.file.selected{outline:3px solid #2788df}
-.folder{background:#e3efff}
-#status{padding:11px;background:#dce9f8;border-radius:8px;margin-top:12px}
-#toast{display:none;position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#102238ed;padding:12px;border-radius:10px;z-index:6}
+body{margin:0;overflow:hidden;font-family:Arial;background:#111}
+#info{position:absolute;top:12px;left:12px;color:white;background:#17202bdc;padding:12px 15px;border-radius:12px;z-index:5}
+#task{display:none;position:absolute;inset:8%;z-index:10;background:#202a38;color:white;border:2px solid #879bb5;border-radius:16px;padding:20px;overflow:auto}
+#task h2{margin-top:0}
+.taskrow{background:#344256;padding:12px;margin:9px 0;border-radius:9px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+button{border:0;border-radius:8px;padding:10px 14px;background:#4d9bdf;color:white;font-weight:bold}
+#close{background:#a94444}
+#joystick{position:absolute;left:25px;bottom:25px;width:125px;height:125px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff70;z-index:6;touch-action:none}
+#stick{position:absolute;left:37px;top:37px;width:47px;height:47px;border-radius:50%;background:#ffffffbd}
+#action{position:absolute;right:25px;bottom:35px;z-index:6;width:85px;height:85px;border-radius:50%;background:#e5a83b;color:#222}
+#message{position:absolute;bottom:145px;left:50%;transform:translateX(-50%);background:#17202be8;color:white;padding:10px 15px;border-radius:10px;display:none;z-index:7;text-align:center}
 </style>
 </head>
 <body>
-
-<div id="start">
- <div>
-  <h1>FALLER GAME</h1>
-  <h3>Update 0.5 – Das verbesserte Klassenzimmer</h3>
-  <p>Erkunde das Klassenzimmer und finde den Computer!</p>
-  <button id="play">Spiel starten</button>
- </div>
+<div id="info">
+  <b>FALLER GAME – Version 0.6</b><br>
+  <span id="status">Finde den Computer!</span><br>
+  <small>Bewegen: Joystick · Aktion: gelber Knopf</small>
 </div>
 
-<div id="hud">
- <div id="brand">FALLER GAME · 0.5</div>
- <div id="mission">
-  <b>MISSION 01</b><br>
-  Finde den Computer und sortiere die Dateien.<br>
-  <span id="progress">0 / 3 Dateien gespeichert</span>
- </div>
- <div id="hint">Drücke AKTION für den Computer.</div>
- <div id="joystick"><div id="stick"></div></div>
- <button id="action">AKTION</button>
+<div id="task">
+  <h2>Computer – Datei-Verwaltung</h2>
+  <p>Ziehe die Dateien in den richtigen Ordner, indem du den passenden Knopf drückst.</p>
+  <div id="tasklist"></div>
+  <p id="taskresult"></p>
+  <button id="close" onclick="closeTask()">Schließen</button>
 </div>
 
-<div id="toast"></div>
+<div id="joystick"><div id="stick"></div></div>
+<button id="action">AKTION</button>
+<div id="message"></div>
 
-<div id="explorer">
- <div id="bar">
-  <b>🖥 Faller-PC – Datei-Explorer</b>
-  <button id="close">Schließen ✕</button>
- </div>
- <div id="inside">
-  <p><b>Aufgabe:</b> Wähle eine Datei und danach den passenden Ordner.</p>
-  <div id="files">
-   <div class="file" data-file="Mathe.docx"><span>📄</span>Mathe.docx</div>
-   <div class="file" data-file="Deutsch.docx"><span>📄</span>Deutsch.docx</div>
-   <div class="file" data-file="Informatik.docx"><span>📄</span>Informatik.docx</div>
-  </div>
-  <h3>📁 Zielordner</h3>
-  <div id="files">
-   <div class="folder" data-folder="Mathe.docx"><span>📁</span>Mathe</div>
-   <div class="folder" data-folder="Deutsch.docx"><span>📁</span>Deutsch</div>
-   <div class="folder" data-folder="Informatik.docx"><span>📁</span>Informatik</div>
-  </div>
-  <div id="status">Wähle zuerst eine Datei aus.</div>
- </div>
-</div>
-
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-// GRUNDEINSTELLUNGEN
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9dbbd0);
-scene.fog=new THREE.Fog(0x9dbbd0,30,75);
+scene.background=new THREE.Color(0x9bb7ca);
+scene.fog=new THREE.Fog(0x9bb7ca,25,65);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.1;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe5f2ff,0x645747,2));
-const sun=new THREE.DirectionalLight(0xffedcf,2.5);
-sun.position.set(-15,25,15);
+scene.add(new THREE.HemisphereLight(0xe8f4ff,0x59604b,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);
+sun.position.set(-8,15,8);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 scene.add(sun);
 
-// MATERIALIEN
-const mats={
- wall:new THREE.MeshStandardMaterial({color:0xe5e8e8}),
- floor:new THREE.MeshStandardMaterial({color:0x9b8062}),
- wood:new THREE.MeshStandardMaterial({color:0x98704e}),
- metal:new THREE.MeshStandardMaterial({color:0x404b56}),
- glass:new THREE.MeshStandardMaterial({color:0x79b9dc}),
- board:new THREE.MeshStandardMaterial({color:0x244d48}),
- white:new THREE.MeshStandardMaterial({color:0xf4f3ed})
-};
-
-// KOLLISIONSLISTE
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const wallMat=mat(0xe5e0d4), floorMat=mat(0x9b8060), wood=mat(0x765034);
+const darkWood=mat(0x493326), black=mat(0x171b20), white=mat(0xf1eee8);
 const colliders=[];
+const objects=[];
 
-function box(w,h,d,x,y,z,material,solid=true){
+function box(w,h,d,x,y,z,material,collision=false){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- scene.add(m);
-
- if(solid){
-  colliders.push({
-   mesh:m,
-   minX:x-w/2,
-   maxX:x+w/2,
-   minZ:z-d/2,
-   maxZ:z+d/2
-  });
- }
- return m;
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+ if(collision)colliders.push({x,z,w,d});
+ objects.push(m);return m;
 }
 
-// KLEINES KLASSENZIMMER
-box(20,.3,18,0,-.2,0,mats.floor,false);
-box(20,.25,18,0,7.85,0,mats.white,false);
-
-// Rückwand und linke Wand
-box(20,8,.35,0,3.8,-9,mats.wall);
-box(.35,8,18,-10,3.8,0,mats.wall);
-
-// Rechte Wand mit Türöffnung
-box(.35,8,7,10,3.8,-5.5,mats.wall);
-box(.35,8,8,10,3.8,5,mats.wall);
-
-// Wand vorne mit Türöffnung
-box(7,8,.35,-6.5,3.8,9,mats.wall);
-box(7,8,.35,6.5,3.8,9,mats.wall);
+// Raum
+box(22,.3,20,0,-.2,0,floorMat);
+box(22,6,.35,0,3,-10,wallMat,true);
+box(.35,6,20,-11,3,0,wallMat,true);
+box(.35,6,20,11,3,0,wallMat,true);
+// Rückwand mit Türöffnung
+box(7,6,.35,-7.5,3,10,wallMat,true);
+box(7,6,.35,7.5,3,10,wallMat,true);
+box(8,1,.35,0,5.5,10,wallMat,true);
 
 // Fenster
-for(let x=-7;x<=7;x+=4.5){
- box(2.5,2.5,.08,x,4.7,-8.78,mats.glass,false);
+for(let x of [-7,-2,4,8]){
+ box(2.4,1.8,.12,x,3.8,-9.78,mat(0x8bc4e5));
+ box(2.55,.12,.2,x,2.85,-9.65,white);
+ box(2.55,.12,.2,x,4.75,-9.65,white);
 }
+
+// Deckenlampen
+for(let x of [-6,0,6]){
+ box(3,.12,1.2,x,5.85,-2,white);
+}
+
+// Tische mit Beinen
+function desk(x,z){
+ box(3,.22,1.7,x,1.35,z,wood,true);
+ for(let dx of [-1.25,1.25])for(let dz of [-.65,.65])
+  box(.16,1.3,.16,x+dx,.65,z+dz,darkWood,true);
+}
+desk(-5,-1);desk(0,-1);desk(5,-1);
+desk(-5,4);desk(0,4);desk(5,4);
+
+// Stühle
+function chair(x,z){
+ box(1,.15,1,x,.75,z,mat(0x344c65),true);
+ box(1,1,.15,x,1.25,z+.42,mat(0x344c65),true);
+}
+chair(-5,1.1);chair(0,1.1);chair(5,1.1);
+chair(-5,6.1);chair(0,6.1);chair(5,6.1);
+
+// Computer: steht auf dem Tisch links hinten
+const computerX=-5, computerZ=-1;
+box(1.45,.12,.9,computerX,1.55,computerZ,black);
+box(1.15,.85,.12,computerX,2.02,computerZ-.25,black);
+box(1.02,.68,.035,computerX,2.04,computerZ-.175,mat(0x3d8bb7));
+box(.22,.12,.22,computerX,1.62,computerZ-.25,mat(0x777777));
+box(.9,.06,.4,computerX,1.49,computerZ+.5,mat(0x333333));
+box(.35,.07,.3,computerX,1.49,computerZ+.48,mat(0x555555));
+
+// Lehrertisch
+box(3.5,.25,1.5,0,1.3,-7,wood,true);
+for(let x of [-1.4,1.4])for(let z of [-.5,.5])
+ box(.18,1.2,.18,x,0.65,-7+z,darkWood,true);
 
 // Tafel
-box(7,2.3,.14,0,4,-8.75,mats.board,false);
-box(7.4,.12,.25,0,2.8,-8.6,mats.wood,false);
+box(8,2.4,.18,0,3.4,-9.65,mat(0x23483d));
+box(8.2,.12,.25,0,2.15,-9.5,wood);
 
-// TISCHE MIT KOLLISION
-function desk(x,z){
- // Tischplatte ist ein Hindernis
- box(2,.2,1.2,x,1.25,z,mats.wood,true);
-
- for(const dx of [-.8,.8]){
-  for(const dz of [-.4,.4]){
-   box(.12,1.2,.12,x+dx,.6,z+dz,mats.metal,true);
-  }
- }
-}
-
-// Tischreihen
-for(let x=-6;x<=6;x+=4){
- desk(x,-4);
- desk(x,0);
- desk(x,4);
-}
-
-// Lehrerpult
-box(3,.3,1.4,0,1.25,-7,mats.wood,true);
-box(3,.1,1.4,0,1.05,-7,mats.metal,true);
-
-// COMPUTER
-box(1.5,.85,.14,-7,2.1,-6.5,new THREE.MeshStandardMaterial({color:0x171f2b}),false);
-box(1.35,.65,.025,-7,2.13,-6.4,new THREE.MeshStandardMaterial({color:0x294a68}),false);
-box(.5,.08,.35,-7,1.7,-6.3,mats.metal,false);
-box(.7,.07,.45,-6,1.38,-6.3,mats.metal,false);
-
-const computer=new THREE.Vector3(-7,0,-6.3);
-
-const ring=new THREE.Mesh(
- new THREE.RingGeometry(.65,.8,40),
- new THREE.MeshBasicMaterial({color:0x26c8ff,side:THREE.DoubleSide})
-);
-ring.rotation.x=-Math.PI/2;
-ring.position.set(computer.x,.02,computer.z);
-scene.add(ring);
-
-// GEHEIMRAUM UND VERBINDUNG
-box(12,.3,8,16,-.2,0,mats.floor,false);
-box(12,.25,8,16,7.85,0,mats.white,false);
-
-// Korridorwände
-box(12,8,.3,16,3.8,-4,mats.wall);
-box(12,8,.3,16,3.8,4,mats.wall);
-
-// Geheimraum
-box(14,.3,12,29,-.2,0,mats.floor,false);
-box(14,.25,12,29,7.85,0,mats.white,false);
-box(14,8,.3,29,3.8,-6,mats.wall);
-box(14,8,.3,29,3.8,6,mats.wall);
-box(.3,8,12,36,3.8,0,mats.wall);
-
-// Eingangswand mit Öffnung
-box(.3,8,4,22,3.8,-4,mats.wall);
-box(.3,8,4,22,3.8,4,mats.wall);
-
-// Geheimraum-Möbel
-box(2,.3,1.2,29,1,0,mats.wood,false);
-box(.5,1.5,.5,29,1.8,0,
- new THREE.MeshStandardMaterial({color:0x35d7e8}),false);
-
-for(const x of [25,33]){
- const lamp=new THREE.PointLight(0x66ccff,18,12);
- lamp.position.set(x,5,0);
- scene.add(lamp);
-}
-
-// Tor vor dem Geheimraum
-const secretGate=box(.35,6,3,10.2,3,0,
- new THREE.MeshStandardMaterial({color:0x283b55,metalness:.4,roughness:.4}));
-const gateLight=box(.08,5,.12,10,3,0,
- new THREE.MeshStandardMaterial({color:0x36cfff,emissive:0x167799}));
-
-// FALLER
+// Faller – graue Haare, Brille und schwarzer Kittel
 const player=new THREE.Group();
 scene.add(player);
 
-const skin=new THREE.MeshStandardMaterial({color:0xf0c69e});
-const shirt=new THREE.MeshStandardMaterial({color:0x2479b8});
-const pants=new THREE.MeshStandardMaterial({color:0x283c62});
-const shoe=new THREE.MeshStandardMaterial({color:0x242424});
-const hairmat=new THREE.MeshStandardMaterial({color:0x9a9da3});
+const coat=mat(0x15191e), skin=mat(0xe2b58e), hair=mat(0x92969a);
+const pants=mat(0x303b49), shoes=mat(0x171717);
 
-function part(parent,geometry,material,x,y,z){
- const m=new THREE.Mesh(geometry,material);
- m.position.set(x,y,z);
- m.castShadow=true;
- parent.add(m);
- return m;
+function part(parent,w,h,d,x,y,z,material){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
 
-part(player,new THREE.CapsuleGeometry(.32,.65,5,10),shirt,0,1.15,0);
-part(player,new THREE.SphereGeometry(.29,24,20),skin,0,1.9,0);
-part(player,new THREE.SphereGeometry(.3,20,12,0,Math.PI*2,0,Math.PI/2),hairmat,0,2.04,0);
+// Beine
+part(player,.34,.85,.4,-.23,.48,0,pants);
+part(player,.34,.85,.4,.23,.48,0,pants);
+part(player,.38,.18,.55,-.23,.08,-.06,shoes);
+part(player,.38,.18,.55,.23,.08,-.06,shoes);
 
-for(const x of [-.25,.25]){
- part(player,new THREE.SphereGeometry(.12,12,10),hairmat,x,1.91,0);
-}
+// Schwarzer Kittel
+part(player,1,1.25,.55,0,1.48,0,coat);
+part(player,.22,.85,.57,0,1.5,-.29,mat(0x242a30));
+part(player,.12,.7,.12,-.32,1.55,0,coat);
+part(player,.12,.7,.12,.32,1.55,0,coat);
 
-const legs=[],arms=[];
+// Kopf und Haare
+part(player,.72,.78,.65,0,2.55,0,skin);
+part(player,.78,.22,.7,0,2.96,0,hair);
+part(player,.18,.28,.7,-.32,2.78,0,hair);
+part(player,.18,.28,.7,.32,2.78,0,hair);
 
-for(const x of [-.16,.16]){
- const leg=new THREE.Group();
- leg.position.set(x,.76,0);
- player.add(leg);
- part(leg,new THREE.BoxGeometry(.2,.72,.23),pants,0,-.34,0);
- part(leg,new THREE.BoxGeometry(.23,.14,.35),shoe,0,-.68,-.07);
- legs.push(leg);
-}
+// Nase
+part(player,.12,.13,.16,0,2.53,-.37,skin);
 
-for(const x of [-.42,.42]){
- const arm=new THREE.Group();
- arm.position.set(x,1.48,0);
- player.add(arm);
- part(arm,new THREE.CapsuleGeometry(.105,.48,4,8),shirt,0,-.27,0);
- part(arm,new THREE.SphereGeometry(.11,12,10),skin,0,-.56,0);
- arms.push(arm);
-}
+// Brille mit zwei Gläsern und Steg
+const glasses=mat(0x171717,.35);
+part(player,.28,.22,.055,-.18,2.65,-.345,glasses);
+part(player,.28,.22,.055,.18,2.65,-.345,glasses);
+part(player,.13,.045,.055,0,2.67,-.35,glasses);
+part(player,.12,.045,.055,-.47,2.67,-.32,glasses);
+part(player,.12,.045,.055,.47,2.67,-.32,glasses);
 
-player.position.set(0,0,5);
+// Arme
+part(player,.22,.9,.25,-.62,1.55,0,coat);
+part(player,.22,.9,.25,.62,1.55,0,coat);
 
-// SPIELSTEUERUNG UND KAMERA
-let cameraYaw=0;
-let near=false;
-let explorerOpen=false;
-let selected=null;
-let done=new Set();
-let walkTime=0;
+// Spawn
+player.position.set(0,0,7);
 
-const raycaster=new THREE.Raycaster();
+// Geheime Tür und Raum
+const secretDoor=box(3,3,.25,0,1.5,-9.75,mat(0x65452e),true);
+let secretOpen=false;
+box(12,.3,12,0,-.05,-19,mat(0x554b43));
+box(12,4,.3,-6,2,-19,wallMat,true);
+box(12,4,.3,6,2,-19,wallMat,true);
+box(.3,4,12,0,2,-25,wallMat,true);
+box(3,4,.3,-4.5,2,-13,wallMat,true);
+box(3,4,.3,4.5,2,-13,wallMat,true);
+box(3,.25,2,0,.8,-18,wood,true);
+box(2,.2,1,0,1.5,-18,mat(0x3e7d9c));
 
-function updateCamera(dt){
- const target=player.position.clone().add(new THREE.Vector3(0,1.45,0));
- const behind=new THREE.Vector3(
-  Math.sin(cameraYaw)*6,
-  3.1,
-  Math.cos(cameraYaw)*6
- );
-
- const desired=target.clone().add(behind);
- const dir=desired.clone().sub(target);
- const dist=dir.length();
- dir.normalize();
-
- raycaster.set(target,dir);
- raycaster.far=dist;
-
- const hits=raycaster.intersectObjects(
-  colliders.map(c=>c.mesh),false
- );
-
- let safeDist=dist;
- if(hits.length){
-  safeDist=Math.max(1.2,hits[0].distance-.45);
- }
-
- desired.copy(target).addScaledVector(dir,safeDist);
- camera.position.lerp(desired,1-Math.exp(-7*dt));
- camera.lookAt(target);
-}
-
-// KOLLISIONEN FÜR FALLER
-const playerRadius=.38;
-
+// Kollision
 function blocked(x,z){
+ const r=.42;
+ // Raumgrenzen
+ if(x < -10.1 || x > 10.1 || z < -9.1 || z > 9.1) return true;
+ // Türöffnung hinten bleibt passierbar, solange sie offen ist
  for(const c of colliders){
-  if(
-   x+playerRadius>c.minX &&
-   x-playerRadius<c.maxX &&
-   z+playerRadius>c.minZ &&
-   z-playerRadius<c.maxZ
-  ){
+  if(Math.abs(x-c.x)<c.w/2+r && Math.abs(z-c.z)<c.d/2+r){
+   if(secretOpen && Math.abs(c.x)<.01 && c.z < -9) continue;
    return true;
   }
  }
  return false;
 }
 
-function movePlayer(dx,dz){
- // X und Z getrennt prüfen: Faller kann an Hindernissen vorbeigehen
- const nextX=player.position.x+dx;
- if(!blocked(nextX,player.position.z)){
-  player.position.x=nextX;
+// Bewegung
+let moveX=0,moveZ=0;
+const speed=4.2;
+let nearPC=false;
+function movePlayer(dt){
+ const dx=moveX*speed*dt;
+ const dz=moveZ*speed*dt;
+ const nx=player.position.x+dx;
+ if(!blocked(nx,player.position.z))player.position.x=nx;
+ const nz=player.position.z+dz;
+ if(!blocked(player.position.x,nz))player.position.z=nz;
+ if(Math.abs(moveX)+Math.abs(moveZ)>.05){
+  player.rotation.y=Math.atan2(moveX,moveZ);
  }
-
- const nextZ=player.position.z+dz;
- if(!blocked(player.position.x,nextZ)){
-  player.position.z=nextZ;
- }
 }
 
-// JOYSTICK
-let joy={x:0,y:0,active:false};
-const base=document.getElementById('joystick');
-const stick=document.getElementById('stick');
-
-function setJoy(e){
- const r=base.getBoundingClientRect();
- let x=(e.clientX-(r.left+r.width/2))/50;
- let y=(e.clientY-(r.top+r.height/2))/50;
- const l=Math.hypot(x,y);
-
- if(l>1){x/=l;y/=l}
-
- joy.x=x;
- joy.y=y;
- stick.style.transform=`translate(${x*35}px,${y*35}px)`;
+// Joystick
+const joy=document.getElementById("joystick");
+const stick=document.getElementById("stick");
+let joyActive=false;
+function joyMove(e){
+ const r=joy.getBoundingClientRect();
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let x=e.clientX-cx,y=e.clientY-cy;
+ const len=Math.hypot(x,y),max=39;
+ if(len>max){x=x/len*max;y=y/len*max;}
+ stick.style.left=(37+x)+"px";
+ stick.style.top=(37+y)+"px";
+ moveX=x/max;
+ moveZ=y/max;
 }
+joy.addEventListener("pointerdown",e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener("pointermove",e=>{if(joyActive)joyMove(e)});
+function joyEnd(){joyActive=false;moveX=0;moveZ=0;stick.style.left="37px";stick.style.top="37px";}
+joy.addEventListener("pointerup",joyEnd);
+joy.addEventListener("pointercancel",joyEnd);
 
-base.addEventListener('pointerdown',e=>{
- joy.active=true;
- base.setPointerCapture(e.pointerId);
- setJoy(e);
-});
-
-base.addEventListener('pointermove',e=>{
- if(joy.active)setJoy(e);
-});
-
-function release(){
- joy.active=false;
- joy.x=0;
- joy.y=0;
- stick.style.transform='translate(0,0)';
+// PC-Aufgaben
+const tasks=[
+ {file:"Mathe.docx",folder:"Mathe"},
+ {file:"Deutsch.docx",folder:"Deutsch"},
+ {file:"Informatik.docx",folder:"Informatik"}
+];
+const completed=new Set();
+function openTask(){
+ document.getElementById("task").style.display="block";
+ renderTasks();
 }
-
-base.addEventListener('pointerup',release);
-base.addEventListener('pointercancel',release);
-
-// PC-AUFGABEN
-const explorer=document.getElementById('explorer');
-const hint=document.getElementById('hint');
-const progress=document.getElementById('progress');
-const status=document.getElementById('status');
-
-document.querySelectorAll('.file').forEach(el=>{
- el.onclick=()=>{
-  document.querySelectorAll('.file').forEach(f=>f.classList.remove('selected'));
-  selected=el.dataset.file;
-  el.classList.add('selected');
-  status.textContent='Ausgewählt: '+selected+'. Wähle jetzt den passenden Ordner.';
- };
-});
-
-document.querySelectorAll('.folder').forEach(el=>{
- el.onclick=()=>{
-  if(!selected){
-   status.textContent='Bitte zuerst eine Datei auswählen.';
-   return;
-  }
-
-  if(selected===el.dataset.folder){
-   done.add(selected);
-   status.textContent='✓ '+selected+' wurde gespeichert!';
-
-   document.querySelector(`[data-file="${selected}"]`).style.opacity='.35';
-
-   selected=null;
-   document.querySelectorAll('.file').forEach(f=>f.classList.remove('selected'));
-
-   progress.textContent=done.size+' / 3 Dateien gespeichert';
-
-   if(done.size===3){
-    status.textContent='🎉 Alle Dateien richtig gespeichert! Der Geheimraum ist geöffnet.';
-    scene.remove(secretGate,gateLight);
-
-    const index=colliders.findIndex(c=>c.mesh===secretGate);
-    if(index!==-1)colliders.splice(index,1);
-
-    document.getElementById('toast').textContent='🔓 Geheimraum freigeschaltet!';
-    document.getElementById('toast').style.display='block';
-    setTimeout(()=>{
-     document.getElementById('toast').style.display='none';
-    },4000);
+function closeTask(){document.getElementById("task").style.display="none";}
+function renderTasks(){
+ const list=document.getElementById("tasklist");
+ list.innerHTML="";
+ tasks.forEach((t,i)=>{
+  const row=document.createElement("div");
+  row.className="taskrow";
+  row.innerHTML="<span>📄 "+t.file+"</span>";
+  const btn=document.createElement("button");
+  btn.textContent=completed.has(i)?"Erledigt ✓":"Ordner wählen";
+  btn.disabled=completed.has(i);
+  btn.onclick=()=>{
+   const answer=prompt("In welchen Ordner soll "+t.file+"? (Mathe, Deutsch oder Informatik)");
+   if(answer && answer.trim().toLowerCase()===t.folder.toLowerCase()){
+    completed.add(i);
+    document.getElementById("taskresult").textContent="Richtig! Datei abgelegt.";
+    renderTasks();
+    if(completed.size===3){
+     document.getElementById("taskresult").textContent="Alle Dateien richtig! Der geheime Raum ist jetzt geöffnet!";
+     openSecret();
+    }
+   }else{
+    document.getElementById("taskresult").textContent="Das stimmt noch nicht. Versuch es noch einmal!";
    }
-  }else{
-   status.textContent='❌ Falscher Ordner! Versuche es noch einmal.';
-  }
- };
-});
+  };
+  row.appendChild(btn);list.appendChild(row);
+ });
+}
+function openSecret(){
+ secretOpen=true;
+ scene.remove(secretDoor);
+ document.getElementById("status").textContent="Der geheime Raum ist geöffnet!";
+ showMessage("Ein geheimer Raum hat sich geöffnet!");
+}
 
-function openPC(){
- if(near&&!explorerOpen){
-  explorerOpen=true;
-  explorer.style.display='block';
+// Aktion
+function showMessage(t){
+ const m=document.getElementById("message");
+ m.textContent=t;m.style.display="block";
+ setTimeout(()=>m.style.display="none",2500);
+}
+document.getElementById("action").onclick=()=>{
+ const dx=player.position.x-computerX;
+ const dz=player.position.z-computerZ;
+ if(Math.hypot(dx,dz)<3.2){
+  openTask();return;
  }
-}
-
-function closePC(){
- explorerOpen=false;
- explorer.style.display='none';
-}
-
-document.getElementById('close').onclick=closePC;
-document.getElementById('action').onclick=openPC;
-document.getElementById('play').onclick=()=>{
- document.getElementById('start').style.display='none';
+ if(secretOpen && player.position.z < -10){
+  showMessage("Du hast den geheimen Raum gefunden!");
+  return;
+ }
+ showMessage("Gehe näher an den Computer heran!");
 };
 
-document.addEventListener('keydown',e=>{
- if(e.key.toLowerCase()==='e')openPC();
- if(e.key==='Escape')closePC();
-});
-
-// SPIELSCHLEIFE
-const clock=new THREE.Clock();
-
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
-
- if(!explorerOpen && document.getElementById('start').style.display==='none'){
-
-  const forward=new THREE.Vector3(
-   -Math.sin(cameraYaw),0,-Math.cos(cameraYaw)
-  );
-
-  const right=new THREE.Vector3(
-   Math.cos(cameraYaw),0,-Math.sin(cameraYaw)
-  );
-
-  const move=forward.clone().multiplyScalar(-joy.y)
-   .add(right.multiplyScalar(joy.x));
-
-  const moving=move.lengthSq()>.012;
-
-  if(moving){
-   move.normalize();
-
-   movePlayer(
-    move.x*4.2*dt,
-    move.z*4.2*dt
-   );
-
-   player.rotation.y=Math.atan2(move.x,move.z);
-   walkTime+=dt*10;
-  }
-
-  const swing=moving?Math.sin(walkTime)*.58:0;
-
-  legs[0].rotation.x=swing;
-  legs[1].rotation.x=-swing;
-  arms[0].rotation.x=-swing*.75;
-  arms[1].rotation.x=swing*.75;
-
-  near=player.position.distanceTo(computer)<2.8;
-  hint.style.display=near?'block':'none';
-
-  ring.material.color.set(near?0x5dff9c:0x26c8ff);
-
-  updateCamera(dt);
- }else{
-  updateCamera(dt);
- }
-
- renderer.render(scene,camera);
+// Kamera
+const raycaster=new THREE.Raycaster();
+function updateCamera(){
+ const behind=new THREE.Vector3(0,3.5,7.5);
+ behind.applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);
+ const desired=player.position.clone().add(behind);
+ camera.position.lerp(desired,.12);
+ camera.lookAt(player.position.x,player.position.y+1.6,player.position.z);
 }
 
-camera.position.set(0,4,7);
-updateCamera(.016);
-animate();
+// Animation
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-last)/1000,.04);last=now;
+ if(document.getElementById("task").style.display!=="block")movePlayer(dt);
+ updateCamera();
+ renderer.render(scene,camera);
+}
+camera.position.set(0,5,14);
+animate(performance.now());
 
-addEventListener('resize',()=>{
+addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
